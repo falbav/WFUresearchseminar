@@ -84,7 +84,7 @@ var httpsOk=function(u){return u&&/^https:\/\//i.test(u)};
 var uid=function(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
 var FACULTY=['Fabiola Alba-Vivar','Fred Chen','Mark Curtis','Tina Dalton','John Dalton','Amanda Griffith','Aeimit Lakdawala','Leah Lakdawala','Tin Cheuk (Tommy) Leung','John MacDonald','Megan Manassah','Brian Marein','Todd McFall','Andre Mouton','Erik Nesson','Giorgi Nikolaishvili','Andreea Rotarescu','Jinyoung Seo','Koleman Strumpf','Robert Whaples','Chu (Alex) Yu','Joaquin Urrego','Estonia Black','Tabitha Knott'];
 
-function stdDay(room){var t=[['9:30 AM','Meeting','open'],['10:00 AM','Meeting','open'],['10:30 AM','Meeting','open'],['11:00 AM','Meeting','open'],['11:30 AM','Meeting','open'],['12:00 PM','Lunch','group'],['1:30 PM','Meeting','open'],['2:00 PM','Meeting','open'],['2:30 PM','Meeting','open'],['3:00 PM','Meeting','open'],['3:30 PM','Seminar presentation (75 min talk + 15 min Q&A)','fixed',room||''],['5:00 PM','Meeting','open'],['6:30 PM','Dinner','group']];
+function stdDay(room){var t=[['9:30 AM','Meeting','open'],['10:00 AM','Meeting','open'],['10:30 AM','Meeting','open'],['11:00 AM','Meeting','open'],['11:30 AM','Meeting','open'],['12:00 PM','Lunch','group'],['1:30 PM','Meeting','open'],['2:00 PM','Meeting','open'],['2:30 PM','Meeting','open'],['3:00 PM','Seminar prep','fixed','Room to be decided'],['3:30 PM','Seminar presentation (75 min talk + 15 min Q&A)','fixed',room||''],['5:00 PM','Meeting','open'],['6:30 PM','Dinner','group']];
   return t.map(function(r,i){return {id:'b'+i,time:r[0],label:r[1],kind:r[2],loc:r[3]||''}});}
 // Starter schedule — the host can load this into the database once.
 var SEED=[
@@ -157,7 +157,7 @@ function sheetView(v){
   if(!it.length){h+='<div style="padding:18px"><div class="empty">'+(st.host?'No sign-up sheet yet. <button class="btn sm" data-sheet="'+esc(v.id)+'">Set up the day</button>':'The schedule for this visit hasn’t been posted yet.')+'</div></div>'}
   else it.forEach(function(b){
     var kind=b.kind==='group'?'group':b.kind==='open'?'open':'fixed',isSem=/seminar presentation/i.test(b.label||''),cls='row'+(kind!=='open'?' fixed':'')+(isSem?' seminar':''),right='';
-    function who(x){return (httpsOk(x.web)?'<a href="'+esc(x.web)+'" target="_blank" rel="noopener">'+esc(x.name)+'</a>':esc(x.name))+(x.topic?' — '+esc(x.topic):'')+(x.students?' <span class="chip plain" style="padding:0 6px">students</span>':'')+((x.owner===me||st.host)?' <button class="btn ghost sm" data-cancel="'+x.id+'" style="padding:0 6px">✕</button>':'')}
+    function who(x){return (httpsOk(x.web)?'<a href="'+esc(x.web)+'" target="_blank" rel="noopener">'+esc(x.name)+'</a>':esc(x.name))+(x.loc?' — '+esc(x.loc):'')+(x.students?' <span class="chip plain" style="padding:0 6px">students</span>':'')+((x.owner===me||st.host)?' <button class="btn ghost sm" data-cancel="'+x.id+'" style="padding:0 6px">✕</button>':'')}
     if(kind==='fixed')right='<div class="loc">'+esc(b.loc||'')+'</div>';
     else if(kind==='open'){var m=bookingsFor(v.id,b.id)[0];right=m?'<div style="text-align:right"><div class="by">'+who(m)+'</div></div>':'<div style="text-align:right"><span class="open-slot">Open</span> <button class="btn sm" data-book="'+esc(v.id)+'|'+esc(b.id)+'">Book</button></div>'}
     else{var l=bookingsFor(v.id,b.id);right='<div style="text-align:right">'+(b.loc?'<div class="loc">'+esc(b.loc)+'</div>':'')+l.map(function(x){return '<div class="by">'+who(x)+'</div>'}).join('')+'<button class="btn sm" data-book="'+esc(v.id)+'|'+esc(b.id)+'">Join</button></div>'}
@@ -178,9 +178,9 @@ function bookForm(vid,blk){
   var v=st.visits.find(function(x){return x.id===vid}),b=(v.itinerary||[]).find(function(x){return x.id===blk});if(!b)return;
   var grp=b.kind==='group';
   openDrawer('<h2>'+(grp?'Sign up for '+esc(b.label):'Book a slot')+'</h2><p style="color:var(--muted);font-size:14px;margin:0 0 12px">'+esc(v.speaker)+(b.time?' · '+esc(b.time):'')+' · '+esc(fmtDate(v.date))+'</p>'
-   +fld('bk-name','Your name (type it if you’re not WFU faculty)','','required list="facl"')+facDL()
+   +fld('bk-name','Your name (type it if you’re not WFU Economics Department faculty)','','required list="facl"')+facDL()
    +fld('bk-web','Your website (optional)','','placeholder="https://"')
-   +fld('bk-topic','What you’d like to discuss (optional)','')
+   +(grp?'':fld('bk-loc','Where — your office or where to meet (optional)',''))
    +'<label class="ck"><input type="checkbox" id="bk-students"><span>This is a meeting with students</span></label>'
    +'<div class="bar"><button class="btn ghost" data-close="1">Cancel</button><button class="btn" data-savebook="'+esc(vid)+'|'+esc(blk)+'">'+(grp?'Sign up':'Book it')+'</button></div>');
 }
@@ -218,7 +218,7 @@ document.addEventListener('click',function(e){
     var sp=d.savebook.split('|'),name=$('bk-name').value.trim();if(!name){toast('Add your name first.');$('bk-name').focus();return}
     if(!sb){toast('Preview mode — add Supabase keys to save bookings.');closeDrawer();return}
     var web=$('bk-web').value.trim();if(web&&!/^https?:\/\//i.test(web))web='https://'+web;
-    addBooking(sp[0]+'__'+sp[1],{name:name,web:web,topic:$('bk-topic').value.trim(),students:$('bk-students').checked});closeDrawer();return}
+    addBooking(sp[0]+'__'+sp[1],{name:name,web:web,loc:($('bk-loc')?$('bk-loc').value.trim():''),students:$('bk-students').checked});closeDrawer();return}
   if(d.sheet){if(!st.host)return;openSheet(d.sheet);return}
   if(d.editv){if(!st.host)return;visitForm(st.visits.find(function(x){return x.id===d.editv}));return}
   if(d.savev!==undefined){

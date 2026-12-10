@@ -1,12 +1,10 @@
 // ─────────────────────────────────────────────────────────────
-//  Seminar Desk — site settings.  Edit the three values below.
-//  See SETUP.md for where to find the Supabase URL and key.
+//  Seminar Desk — site settings.
 // ─────────────────────────────────────────────────────────────
 window.SEMINAR_CONFIG = {
-  // From Supabase → Project Settings → API:
-  SUPABASE_URL:      "",   // e.g. "https://abcd1234.supabase.co"
-  SUPABASE_ANON_KEY: "",   // the "anon public" key (safe to put here)
+  SUPABASE_URL:      "https://wspksvxpaiatebizhboj.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_-2AXFIOJDdY2843GipY75g_txi_-GQ2",
 
-  // Hosts type this to unlock editing the schedule. Change it!
-  HOST_PASSCODE:     "wfuecon"
+  // Hosts type this to unlock editing the schedule.
+  HOST_PASSCODE:     "wfuecon2026"
 };
